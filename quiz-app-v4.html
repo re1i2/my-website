@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة الاختبارات الذكية</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <style>
+        :root {
+            --primary: #1a1a2e;
+            --secondary: #16213e;
+            --accent: #e94560;
+            --accent-light: #ff6b6b;
+            --gold: #ffd700;
+            --success: #00d9a5;
+            --warning: #ffb347;
+            --danger: #ff6b6b;
+            --text: #eaeaea;
+            --text-muted: #a0a0a0;
+            --card-bg: rgba(255, 255, 255, 0.03);
+            --border: rgba(255, 255, 255, 0.08);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Tajawal', sans-serif; background: var(--primary); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+        
+        .bg-animation { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; background: radial-gradient(ellipse at 20% 20%, rgba(233, 69, 96, 0.15) 0%, transparent 50%), radial-gradient(ellipse at 80% 80%, rgba(22, 33, 62, 0.8) 0%, transparent 50%), radial-gradient(ellipse at 50% 50%, rgba(26, 26, 46, 1) 0%, var(--primary) 100%); }
+        
+        .container { max-width: 900px; margin: 0 auto; padding: 40px 20px; }
+        
+        .header { text-align: center; margin-bottom: 50px; animation: slideDown 0.8s ease-out; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-30px); } to { opacity: 1; transform: translateY(0); } }
+        .logo { font-size: 3.5rem; margin-bottom: 10px; display: inline-block; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+        .header h1 { font-family: 'Cairo', sans-serif; font-size: 2.8rem; font-weight: 800; background: linear-gradient(135deg, var(--text), var(--accent-light)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 15px; }
+        .header p { color: var(--text-muted); font-size: 1.2rem; }
+        
+        .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 24px; padding: 40px; backdrop-filter: blur(20px); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); animation: fadeIn 0.6s ease-out; position: relative; overflow: hidden; }
+        .card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--accent), var(--gold), var(--success)); }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .form-group { margin-bottom: 30px; }
+        .form-group label { display: block; margin-bottom: 12px; font-weight: 600; font-size: 1.1rem; color: var(--text); }
+        
+        input[type="text"] { width: 100%; padding: 18px 24px; font-size: 1.1rem; font-family: 'Tajawal', sans-serif; background: rgba(255, 255, 255, 0.05); border: 2px solid var(--border); border-radius: 16px; color: var(--text); transition: all 0.3s ease; }
+        input[type="text"]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 20px rgba(233, 69, 96, 0.2); }
+        input[type="text"]::placeholder { color: var(--text-muted); }
+        
+        /* FILE UPLOAD - COMPLETELY REDESIGNED */
+        .file-upload-container { margin-bottom: 20px; }
+        
+        .file-input-wrapper {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 30px;
+            border: 3px dashed var(--accent);
+            border-radius: 20px;
+            background: rgba(233, 69, 96, 0.05);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .file-input-wrapper:hover {
+            background: rgba(233, 69, 96, 0.1);
+            border-color: var(--accent-light);
+        }
+        
+        .file-input-wrapper .icon { font-size: 4rem; margin-bottom: 15px; }
+        .file-input-wrapper h3 { font-size: 1.3rem; margin-bottom: 10px; color: var(--text); }
+        .file-input-wrapper p { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 20px; }
+        
+        .file-input-wrapper input[type="file"] {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+        
+        .choose-file-btn {
+            display: inline-block;
+            padding: 12px 30px;
+            background: var(--accent);
+            color: white;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 1rem;
+            pointer-events: none;
+        }
+        
+        .file-status {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 16px;
+            display: none;
+        }
+        
+        .file-status.show { display: block; }
+        
+        .file-status.success {
+            background: rgba(0, 217, 165, 0.1);
+            border: 2px solid var(--success);
+        }
+        
+        .file-status.error {
+            background: rgba(255, 107, 107, 0.1);
+            border: 2px solid var(--danger);
+        }
+        
+        .file-status-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .file-status-icon { font-size: 2.5rem; }
+        .file-status-info h4 { font-size: 1.1rem; margin-bottom: 5px; }
+        .file-status-info p { font-size: 0.9rem; color: var(--text-muted); }
+        
+        .file-preview {
+            margin-top: 15px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            max-height: 120px;
+            overflow-y: auto;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            line-height: 1.6;
+            direction: ltr;
+            text-align: left;
+        }
+        
+        .file-meta {
+            display: flex;
+            gap: 20px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .file-meta-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+        
+        .file-meta-item .badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        
+        .badge-ar { background: rgba(233, 69, 96, 0.2); color: var(--accent-light); }
+        .badge-en { background: rgba(0, 217, 165, 0.2); color: var(--success); }
+        
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 12px; padding: 18px 40px; font-size: 1.2rem; font-weight: 700; font-family: 'Tajawal', sans-serif; border: none; border-radius: 16px; cursor: pointer; transition: all 0.3s ease; text-decoration: none; }
+        .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent-light)); color: white; box-shadow: 0 8px 30px rgba(233, 69, 96, 0.4); }
+        .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 12px 40px rgba(233, 69, 96, 0.5); }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .btn-secondary { background: rgba(255, 255, 255, 0.1); color: var(--text); border: 2px solid var(--border); }
+        .btn-secondary:hover { background: rgba(255, 255, 255, 0.15); border-color: var(--accent); }
+        .btn-full { width: 100%; }
+        
+        .progress-container { margin-bottom: 30px; }
+        .progress-header { display: flex; justify-content: space-between; margin-bottom: 15px; }
+        .progress-text { font-weight: 600; font-size: 1.1rem; }
+        .progress-count { color: var(--accent); font-weight: 700; }
+        .progress-bar { height: 12px; background: rgba(255, 255, 255, 0.1); border-radius: 10px; overflow: hidden; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--gold)); border-radius: 10px; transition: width 0.5s ease; }
+        
+        .live-level-container { background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 25px; display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+        .live-level-info { display: flex; align-items: center; gap: 15px; }
+        .live-level-icon { font-size: 2.5rem; }
+        .live-level-text h4 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 5px; }
+        .live-level-badge { font-size: 1.1rem; font-weight: 700; padding: 5px 15px; border-radius: 20px; display: inline-block; }
+        .live-stats { display: flex; gap: 20px; text-align: center; }
+        .live-stat { padding: 10px 15px; background: rgba(255, 255, 255, 0.03); border-radius: 10px; }
+        .live-stat-value { font-size: 1.5rem; font-weight: 800; }
+        .live-stat-label { font-size: 0.75rem; color: var(--text-muted); }
+        .live-stat-correct .live-stat-value { color: var(--success); }
+        .live-stat-wrong .live-stat-value { color: var(--danger); }
+        .live-stat-percent .live-stat-value { color: var(--gold); }
+        .level-beginner { background: rgba(255, 107, 107, 0.2); color: var(--danger); border: 1px solid var(--danger); }
+        .level-intermediate { background: rgba(255, 179, 71, 0.2); color: var(--warning); border: 1px solid var(--warning); }
+        .level-advanced { background: rgba(0, 217, 165, 0.2); color: var(--success); border: 1px solid var(--success); }
+        
+        .question-card { animation: slideIn 0.5s ease-out; }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+        .question-number { display: inline-flex; align-items: center; justify-content: center; width: 50px; height: 50px; background: linear-gradient(135deg, var(--accent), var(--accent-light)); border-radius: 50%; font-size: 1.3rem; font-weight: 800; margin-bottom: 25px; }
+        .question-text { font-size: 1.4rem; font-weight: 600; line-height: 1.8; margin-bottom: 30px; color: var(--text); }
+        
+        .options-list { display: flex; flex-direction: column; gap: 15px; }
+        .option { display: flex; align-items: center; gap: 20px; padding: 20px 25px; background: rgba(255, 255, 255, 0.03); border: 2px solid var(--border); border-radius: 16px; cursor: pointer; transition: all 0.3s ease; }
+        .option:hover { background: rgba(233, 69, 96, 0.1); border-color: var(--accent); transform: translateX(-5px); }
+        .option.selected { background: rgba(233, 69, 96, 0.15); border-color: var(--accent); box-shadow: 0 0 20px rgba(233, 69, 96, 0.2); }
+        .option-letter { width: 45px; height: 45px; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.1); border-radius: 12px; font-weight: 700; font-size: 1.2rem; transition: all 0.3s ease; flex-shrink: 0; }
+        .option.selected .option-letter { background: var(--accent); }
+        .option-text { flex: 1; font-size: 1.1rem; line-height: 1.6; }
+        
+        .quiz-nav { display: flex; gap: 20px; margin-top: 40px; }
+        .quiz-nav .btn { flex: 1; }
+        
+        .results-header { text-align: center; margin-bottom: 40px; }
+        .results-score { position: relative; width: 200px; height: 200px; margin: 0 auto 30px; }
+        .score-circle { width: 100%; height: 100%; border-radius: 50%; background: conic-gradient(var(--success) calc(var(--score) * 1%), rgba(255, 255, 255, 0.1) 0); display: flex; align-items: center; justify-content: center; position: relative; }
+        .score-circle::before { content: ''; position: absolute; width: 160px; height: 160px; background: var(--primary); border-radius: 50%; }
+        .score-value { position: relative; z-index: 1; font-size: 3rem; font-weight: 800; color: var(--text); }
+        .score-value span { font-size: 1.5rem; color: var(--text-muted); }
+        
+        .level-badge { display: inline-block; padding: 15px 40px; border-radius: 50px; font-size: 1.3rem; font-weight: 700; margin-bottom: 20px; }
+        .level-beginner-badge { background: rgba(255, 107, 107, 0.2); color: var(--danger); border: 2px solid var(--danger); }
+        .level-intermediate-badge { background: rgba(255, 179, 71, 0.2); color: var(--warning); border: 2px solid var(--warning); }
+        .level-advanced-badge { background: rgba(0, 217, 165, 0.2); color: var(--success); border: 2px solid var(--success); }
+        
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 40px; }
+        .stat-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; padding: 25px; text-align: center; }
+        .stat-icon { font-size: 2rem; margin-bottom: 10px; }
+        .stat-value { font-size: 2rem; font-weight: 800; margin-bottom: 5px; }
+        .stat-label { color: var(--text-muted); font-size: 0.95rem; }
+        .stat-correct .stat-value { color: var(--success); }
+        .stat-wrong .stat-value { color: var(--danger); }
+        .stat-percent .stat-value { color: var(--gold); }
+        
+        /* Flashcards */
+        .flashcards-section { margin-top: 40px; }
+        .flashcards-section h3 { font-size: 1.4rem; margin-bottom: 25px; display: flex; align-items: center; gap: 15px; }
+        
+        .flashcard { 
+            background: linear-gradient(135deg, rgba(233, 69, 96, 0.1), rgba(255, 215, 0, 0.05)); 
+            border: 1px solid var(--border); 
+            border-radius: 20px; 
+            margin-bottom: 20px; 
+            cursor: pointer; 
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+        .flashcard:hover { box-shadow: 0 10px 40px rgba(233, 69, 96, 0.2); }
+        
+        .flashcard-front { padding: 25px; }
+        .flashcard-back { 
+            padding: 25px; 
+            background: rgba(0, 217, 165, 0.05);
+            border-top: 1px solid var(--border);
+            display: none;
+        }
+        .flashcard.flipped .flashcard-back { display: block; }
+        
+        .flashcard-number { display: inline-block; background: var(--accent); color: white; padding: 5px 15px; border-radius: 20px; font-size: 0.9rem; margin-bottom: 15px; }
+        .flashcard-question { font-size: 1.1rem; font-weight: 600; margin-bottom: 15px; color: var(--text); line-height: 1.7; }
+        .flashcard-your-answer { background: rgba(255, 107, 107, 0.15); padding: 12px 18px; border-radius: 10px; margin-bottom: 10px; border-right: 3px solid var(--danger); }
+        .flashcard-correct-answer { background: rgba(0, 217, 165, 0.15); padding: 12px 18px; border-radius: 10px; margin-bottom: 15px; border-right: 3px solid var(--success); }
+        .flashcard-explanation { background: rgba(255, 255, 255, 0.03); padding: 20px; border-radius: 12px; line-height: 1.8; color: var(--text-muted); }
+        .flashcard-hint { font-size: 0.9rem; color: var(--accent); margin-top: 15px; text-align: center; }
+        
+        /* NotebookLM Button */
+        .notebook-btn-container { margin-top: 40px; padding: 30px; background: linear-gradient(135deg, rgba(66, 133, 244, 0.1), rgba(52, 168, 83, 0.1)); border: 1px solid rgba(66, 133, 244, 0.3); border-radius: 20px; text-align: center; }
+        .notebook-btn-container h4 { font-size: 1.2rem; margin-bottom: 10px; color: var(--text); }
+        .notebook-btn-container p { color: var(--text-muted); margin-bottom: 20px; font-size: 0.95rem; }
+        .btn-notebook { background: linear-gradient(135deg, #4285f4, #34a853); color: white; box-shadow: 0 8px 30px rgba(66, 133, 244, 0.4); font-size: 1.1rem; }
+        .btn-notebook:hover { transform: translateY(-3px); box-shadow: 0 12px 40px rgba(66, 133, 244, 0.5); }
+        
+        .all-correct-message { text-align: center; padding: 50px 30px; background: rgba(0, 217, 165, 0.1); border: 1px solid rgba(0, 217, 165, 0.3); border-radius: 20px; }
+        .all-correct-message .emoji { font-size: 5rem; margin-bottom: 20px; display: block; }
+        .all-correct-message h4 { font-size: 1.5rem; color: var(--success); margin-bottom: 15px; }
+        .all-correct-message p { color: var(--text-muted); font-size: 1.1rem; }
+        
+        .buttons-row { display: flex; gap: 15px; margin-top: 30px; flex-wrap: wrap; justify-content: center; }
+        
+        .section { display: none; }
+        .section.active { display: block; }
+        
+        @media (max-width: 768px) { 
+            .container { padding: 20px 15px; } 
+            .header h1 { font-size: 2rem; } 
+            .card { padding: 25px; } 
+            .stats-grid { grid-template-columns: 1fr; } 
+            .quiz-nav { flex-direction: column; } 
+            .live-level-container { flex-direction: column; text-align: center; } 
+            .live-stats { justify-content: center; }
+        }
+        
+        .loading-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(26, 26, 46, 0.95); display: none; align-items: center; justify-content: center; z-index: 1000; flex-direction: column; gap: 30px; }
+        .loading-overlay.show { display: flex; }
+        .loading-spinner { width: 80px; height: 80px; border: 4px solid rgba(255, 255, 255, 0.1); border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loading-text { font-size: 1.3rem; color: var(--text); text-align: center; }
+        .loading-subtext { color: var(--text-muted); font-size: 1rem; }
+        
+        .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px); padding: 18px 35px; background: var(--secondary); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4); z-index: 1001; transition: transform 0.4s ease; display: flex; align-items: center; gap: 15px; max-width: 90%; }
+        .toast.show { transform: translateX(-50%) translateY(0); }
+        .toast.success { border-color: var(--success); }
+        .toast.error { border-color: var(--danger); }
+    </style>
+</head>
+<body>
+    <div class="bg-animation"></div>
+    
+    <div class="container">
+        <header class="header">
+            <span class="logo">🎓</span>
+            <h1>منصة الاختبارات الذكية</h1>
+            <p>ارفع ملفك وسنقوم بإنشاء 20 سؤالاً من محتواه</p>
+        </header>
+
+        <!-- Section 1: Registration -->
+        <section id="registration-section" class="section active">
+            <div class="card">
+                <div class="form-group">
+                    <label>👤 الاسم الكامل</label>
+                    <input type="text" id="student-name" placeholder="أدخل اسمك هنا..." autocomplete="off">
+                </div>
+
+                <div class="form-group">
+                    <label>📄 ملف المحتوى التعليمي</label>
+                    
+                    <div class="file-upload-container">
+                        <div class="file-input-wrapper" id="file-input-wrapper">
+                            <span class="icon">📁</span>
+                            <h3>اختر ملفك التعليمي</h3>
+                            <p>PDF, Word, Text - عربي أو إنجليزي</p>
+                            <span class="choose-file-btn">اختر ملف</span>
+                            <input type="file" id="file-input" accept=".pdf,.doc,.docx,.txt">
+                        </div>
+                        
+                        <div class="file-status" id="file-status">
+                            <div class="file-status-header">
+                                <span class="file-status-icon" id="file-status-icon">📄</span>
+                                <div class="file-status-info">
+                                    <h4 id="file-status-title">اسم الملف</h4>
+                                    <p id="file-status-message">جاري القراءة...</p>
+                                </div>
+                            </div>
+                            <div class="file-meta">
+                                <div class="file-meta-item">
+                                    <span>📏</span>
+                                    <span id="file-size-display">0 KB</span>
+                                </div>
+                                <div class="file-meta-item">
+                                    <span>🌐</span>
+                                    <span class="badge" id="file-lang-badge">---</span>
+                                </div>
+                                <div class="file-meta-item">
+                                    <span>📝</span>
+                                    <span id="file-chars-display">0 حرف</span>
+                                </div>
+                            </div>
+                            <div class="file-preview" id="file-preview"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary btn-full" id="start-btn" disabled>
+                    <span>ابدأ الاختبار</span>
+                    <span>🚀</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Section 2: Quiz -->
+        <section id="quiz-section" class="section">
+            <div class="card question-card">
+                <div class="live-level-container">
+                    <div class="live-level-info">
+                        <span class="live-level-icon" id="live-level-icon">📊</span>
+                        <div class="live-level-text">
+                            <h4>مستواك الحالي</h4>
+                            <span class="live-level-badge level-intermediate" id="live-level-badge">لم يُحدد بعد</span>
+                        </div>
+                    </div>
+                    <div class="live-stats">
+                        <div class="live-stat live-stat-correct">
+                            <div class="live-stat-value" id="live-correct">0</div>
+                            <div class="live-stat-label">صحيح</div>
+                        </div>
+                        <div class="live-stat live-stat-wrong">
+                            <div class="live-stat-value" id="live-wrong">0</div>
+                            <div class="live-stat-label">خطأ</div>
+                        </div>
+                        <div class="live-stat live-stat-percent">
+                            <div class="live-stat-value" id="live-percent">0%</div>
+                            <div class="live-stat-label">النسبة</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="progress-container">
+                    <div class="progress-header">
+                        <span class="progress-text">تقدم الاختبار</span>
+                        <span class="progress-count"><span id="current-question">1</span> / <span id="total-questions">20</span></span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progress-fill" style="width: 5%"></div>
+                    </div>
+                </div>
+
+                <div id="question-container">
+                    <div class="question-number" id="question-number">1</div>
+                    <div class="question-text" id="question-text">جاري تحميل السؤال...</div>
+                    <div class="options-list" id="options-list"></div>
+                </div>
+
+                <div class="quiz-nav">
+                    <button class="btn btn-secondary" id="prev-btn" disabled>
+                        <span>→</span>
+                        <span>السابق</span>
+                    </button>
+                    <button class="btn btn-primary" id="next-btn" disabled>
+                        <span>التالي</span>
+                        <span>←</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: Results -->
+        <section id="results-section" class="section">
+            <div class="card">
+                <div class="results-header">
+                    <h2 style="margin-bottom: 30px; font-size: 2rem;">🎉 نتائج الاختبار</h2>
+                    <p style="font-size: 1.2rem; color: var(--text-muted); margin-bottom: 20px;">
+                        مرحباً <span id="result-name" style="color: var(--accent-light); font-weight: 700;"></span>
+                    </p>
+                    <div class="results-score">
+                        <div class="score-circle" id="score-circle" style="--score: 0">
+                            <span class="score-value"><span id="score-percent">0</span><span>%</span></span>
+                        </div>
+                    </div>
+                    <div class="level-badge" id="level-badge">متوسط</div>
+                    <p id="level-description" style="color: var(--text-muted); font-size: 1.1rem; line-height: 1.8;"></p>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card stat-correct">
+                        <div class="stat-icon">✅</div>
+                        <div class="stat-value" id="correct-count">0</div>
+                        <div class="stat-label">إجابات صحيحة</div>
+                    </div>
+                    <div class="stat-card stat-wrong">
+                        <div class="stat-icon">❌</div>
+                        <div class="stat-value" id="wrong-count">0</div>
+                        <div class="stat-label">إجابات خاطئة</div>
+                    </div>
+                    <div class="stat-card stat-percent">
+                        <div class="stat-icon">📊</div>
+                        <div class="stat-value" id="percentage-display">0%</div>
+                        <div class="stat-label">نسبة النجاح</div>
+                    </div>
+                </div>
+
+                <!-- Flashcards for Wrong Answers -->
+                <div class="flashcards-section">
+                    <h3><span>🎴</span> بطاقات مراجعة الإجابات الخاطئة</h3>
+                    <p style="color: var(--text-muted); margin-bottom: 25px;">انقر على البطاقة للكشف عن الإجابة الصحيحة والتعليل</p>
+                    <div id="flashcards-container"></div>
+                </div>
+
+                <!-- NotebookLM Integration -->
+                <div class="notebook-btn-container">
+                    <h4>📓 تعلّم أعمق مع NotebookLM</h4>
+                    <p>افتح ملفك في Google NotebookLM للحصول على ملخصات ذكية</p>
+                    <a href="https://notebooklm.google.com/" target="_blank" class="btn btn-notebook">
+                        <span>🚀</span>
+                        <span>فتح NotebookLM</span>
+                    </a>
+                </div>
+
+                <div class="buttons-row">
+                    <button class="btn btn-secondary" id="restart-btn">
+                        <span>🔄</span>
+                        <span>إعادة الاختبار</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div class="loading-overlay" id="loading-overlay">
+        <div class="loading-spinner"></div>
+        <div class="loading-text" id="loading-text">جاري القراءة...</div>
+        <div class="loading-subtext" id="loading-subtext">يتم استخراج النص</div>
+    </div>
+
+    <div class="toast" id="toast">
+        <span id="toast-icon">✅</span>
+        <span id="toast-message">تم بنجاح!</span>
+    </div>
+
+    <script>
+        // Initialize PDF.js
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        // Application State
+        const state = {
+            studentName: '',
+            fileContent: '',
+            detectedLanguage: 'ar',
+            questions: [],
+            currentQuestion: 0,
+            answers: {},
+            answeredCorrectly: {},
+            liveCorrect: 0,
+            liveWrong: 0,
+            wrongAnswers: []
+        };
+
+        // DOM Elements
+        const fileInput = document.getElementById('file-input');
+        const fileStatus = document.getElementById('file-status');
+        const fileStatusIcon = document.getElementById('file-status-icon');
+        const fileStatusTitle = document.getElementById('file-status-title');
+        const fileStatusMessage = document.getElementById('file-status-message');
+        const fileSizeDisplay = document.getElementById('file-size-display');
+        const fileLangBadge = document.getElementById('file-lang-badge');
+        const fileCharsDisplay = document.getElementById('file-chars-display');
+        const filePreview = document.getElementById('file-preview');
+        const studentNameInput = document.getElementById('student-name');
+        const startBtn = document.getElementById('start-btn');
+        const loadingOverlay = document.getElementById('loading-overlay');
+        const loadingText = document.getElementById('loading-text');
+        const loadingSubtext = document.getElementById('loading-subtext');
+        const toast = document.getElementById('toast');
+        const toastIcon = document.getElementById('toast-icon');
+        const toastMessage = document.getElementById('toast-message');
+
+        // ==================== FILE READING ====================
+
+        function detectLanguage(text) {
+            const arabic = (text.match(/[\u0600-\u06FF]/g) || []).length;
+            const english = (text.match(/[a-zA-Z]/g) || []).length;
+            return arabic > english ? 'ar' : 'en';
+        }
+
+        async function readPDF(file) {
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            let text = '';
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const content = await page.getTextContent();
+                text += content.items.map(item => item.str).join(' ') + '\n';
+            }
+            return text.trim();
+        }
+
+        async function readWord(file) {
+            const arrayBuffer = await file.arrayBuffer();
+            const result = await mammoth.extractRawText({ arrayBuffer });
+            return result.value.trim();
+        }
+
+        async function readText(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = e => resolve(e.target.result.trim());
+                reader.onerror = () => reject(new Error('Failed to read file'));
+                reader.readAsText(file, 'UTF-8');
+            });
+        }
+
+        async function readFile(file) {
+            const ext = file.name.split('.').pop().toLowerCase();
+            if (ext === 'pdf') return await readPDF(file);
+            if (ext === 'docx' || ext === 'doc') return await readWord(file);
+            return await readText(file);
+        }
+
+        function formatSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+        }
+
+        // ==================== FILE INPUT HANDLER ====================
+
+        fileInput.addEventListener('change', async function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            console.log('File selected:', file.name, file.size);
+
+            // Show status
+            fileStatus.className = 'file-status show';
+            fileStatusIcon.textContent = '⏳';
+            fileStatusTitle.textContent = file.name;
+            fileStatusMessage.textContent = 'جاري قراءة الملف...';
+            fileSizeDisplay.textContent = formatSize(file.size);
+            fileLangBadge.textContent = '...';
+            fileLangBadge.className = 'badge';
+            fileCharsDisplay.textContent = '...';
+            filePreview.textContent = '';
+
+            try {
+                showLoading('جاري قراءة الملف...', file.name);
+                
+                const content = await readFile(file);
+                
+                if (!content || content.length < 50) {
+                    throw new Error('الملف فارغ أو لا يحتوي على نص كافٍ');
+                }
+
+                state.fileContent = content;
+                state.detectedLanguage = detectLanguage(content);
+
+                // Update UI - Success
+                hideLoading();
+                fileStatus.className = 'file-status show success';
+                fileStatusIcon.textContent = '✅';
+                fileStatusMessage.textContent = 'تم قراءة الملف بنجاح!';
+                fileCharsDisplay.textContent = content.length.toLocaleString() + ' حرف';
+                
+                if (state.detectedLanguage === 'ar') {
+                    fileLangBadge.textContent = '🇸🇦 عربي';
+                    fileLangBadge.className = 'badge badge-ar';
+                } else {
+                    fileLangBadge.textContent = '🇺🇸 English';
+                    fileLangBadge.className = 'badge badge-en';
+                }
+
+                filePreview.textContent = content.substring(0, 300) + (content.length > 300 ? '...' : '');
+
+                showToast('success', 'تم قراءة الملف بنجاح! (' + content.length + ' حرف)');
+                validateForm();
+
+            } catch (error) {
+                console.error('Error:', error);
+                hideLoading();
+                fileStatus.className = 'file-status show error';
+                fileStatusIcon.textContent = '❌';
+                fileStatusMessage.textContent = error.message || 'فشل في قراءة الملف';
+                state.fileContent = '';
+                showToast('error', error.message || 'فشل في قراءة الملف');
+                validateForm();
+            }
+        });
+
+        // ==================== FORM VALIDATION ====================
+
+        studentNameInput.addEventListener('input', validateForm);
+
+        function validateForm() {
+            const nameOK = studentNameInput.value.trim().length >= 2;
+            const fileOK = state.fileContent.length >= 50;
+            startBtn.disabled = !(nameOK && fileOK);
+        }
+
+        // ==================== DEFAULT QUESTIONS ====================
+
+        const defaultArabicQuestions = [
+            { id: 1, text: 'في نموذج ADDIE، مرحلة التحليل تهدف إلى:', options: [{ letter: 'أ', text: 'إنشاء الأنشطة التعليمية' }, { letter: 'ب', text: 'فهم احتياجات المتعلمين وتحديد الأهداف' }, { letter: 'ج', text: 'تطوير المواد المرئية' }, { letter: 'د', text: 'تنفيذ التدريب' }], correct: 'ب', explanation: 'مرحلة التحليل هي الأولى في ADDIE وتركز على فهم احتياجات المتعلمين.' },
+            { id: 2, text: 'أي مرحلة في ADDIE يتم فيها إنتاج المحتوى؟', options: [{ letter: 'أ', text: 'التحليل' }, { letter: 'ب', text: 'التصميم' }, { letter: 'ج', text: 'التطوير' }, { letter: 'د', text: 'التقييم' }], correct: 'ج', explanation: 'مرحلة التطوير هي التي يتم فيها إنتاج المحتوى الفعلي.' },
+            { id: 3, text: 'أي من الآتي من مبادئ ميريل؟', options: [{ letter: 'أ', text: 'التفاوض' }, { letter: 'ب', text: 'التنشيط' }, { letter: 'ج', text: 'الإقناع' }, { letter: 'د', text: 'التعميم' }], correct: 'ب', explanation: 'التنشيط أحد مبادئ ميريل الخمسة للتعلم الفعال.' },
+            { id: 4, text: 'الخطوة الأولى في أحداث Gagné هي:', options: [{ letter: 'أ', text: 'تقديم المحتوى' }, { letter: 'ب', text: 'جذب الانتباه' }, { letter: 'ج', text: 'إخبار الأهداف' }, { letter: 'د', text: 'التغذية الراجعة' }], correct: 'ب', explanation: 'جذب الانتباه هي الخطوة الأولى في أحداث Gagné التسعة.' },
+            { id: 5, text: 'في بلوم، ما يأتي بعد الفهم؟', options: [{ letter: 'أ', text: 'التقييم' }, { letter: 'ب', text: 'التطبيق' }, { letter: 'ج', text: 'التحليل' }, { letter: 'د', text: 'المعرفة' }], correct: 'ب', explanation: 'ترتيب بلوم: المعرفة، الفهم، التطبيق، التحليل، التركيب، التقييم.' },
+            { id: 6, text: 'نموذج ديك وكاري يُعرف بـ:', options: [{ letter: 'أ', text: 'النموذج الخطي' }, { letter: 'ب', text: 'النموذج النظامي' }, { letter: 'ج', text: 'النموذج الدائري' }, { letter: 'د', text: 'النموذج البسيط' }], correct: 'ب', explanation: 'يُعرف ديك وكاري بالنموذج النظامي لأنه يعامل التصميم كنظام متكامل.' },
+            { id: 7, text: 'التقييم في ADDIE ينقسم إلى:', options: [{ letter: 'أ', text: 'تكويني ونهائي' }, { letter: 'ب', text: 'وصفي فقط' }, { letter: 'ج', text: 'نهائي فقط' }, { letter: 'د', text: 'ذاتي فقط' }], correct: 'أ', explanation: 'التقييم ينقسم إلى تكويني (أثناء) ونهائي (بعد الانتهاء).' },
+            { id: 8, text: 'مبدأ الدمج في ميريل يعني:', options: [{ letter: 'أ', text: 'حفظ المعلومات' }, { letter: 'ب', text: 'نقل المعرفة للحياة' }, { letter: 'ج', text: 'تكرار المحتوى' }, { letter: 'د', text: 'الاختبار النهائي' }], correct: 'ب', explanation: 'الدمج يركز على نقل المعرفة إلى سياقات حياتية حقيقية.' },
+            { id: 9, text: 'أعلى مستوى في بلوم هو:', options: [{ letter: 'أ', text: 'التحليل' }, { letter: 'ب', text: 'التركيب' }, { letter: 'ج', text: 'التقييم' }, { letter: 'د', text: 'التطبيق' }], correct: 'ج', explanation: 'التقييم هو أعلى مستوى في تصنيف بلوم الأصلي.' },
+            { id: 10, text: 'الترتيب الصحيح لـ ADDIE:', options: [{ letter: 'أ', text: 'تصميم، تحليل، تطوير، تنفيذ، تقييم' }, { letter: 'ب', text: 'تحليل، تصميم، تطوير، تنفيذ، تقييم' }, { letter: 'ج', text: 'تحليل، تطوير، تصميم، تقييم، تنفيذ' }, { letter: 'د', text: 'تقييم، تحليل، تصميم، تطوير، تنفيذ' }], correct: 'ب', explanation: 'ADDIE: Analysis, Design, Development, Implementation, Evaluation.' },
+            { id: 11, text: 'أحداث Gagné عددها:', options: [{ letter: 'أ', text: 'خمسة' }, { letter: 'ب', text: 'سبعة' }, { letter: 'ج', text: 'تسعة' }, { letter: 'د', text: 'عشرة' }], correct: 'ج', explanation: 'أحداث Gagné تتكون من تسع خطوات تعليمية.' },
+            { id: 12, text: 'مستوى المعرفة في بلوم يتطلب:', options: [{ letter: 'أ', text: 'التحليل العميق' }, { letter: 'ب', text: 'التذكر والاسترجاع' }, { letter: 'ج', text: 'التقييم النقدي' }, { letter: 'د', text: 'الإبداع' }], correct: 'ب', explanation: 'مستوى المعرفة يتطلب تذكر واسترجاع المعلومات كما هي.' },
+            { id: 13, text: 'مخرجات مرحلة التصميم في ADDIE:', options: [{ letter: 'أ', text: 'المواد النهائية' }, { letter: 'ب', text: 'الأهداف والاستراتيجيات' }, { letter: 'ج', text: 'تقارير التقييم' }, { letter: 'د', text: 'تدريب المعلمين' }], correct: 'ب', explanation: 'مرحلة التصميم تنتج الأهداف التعليمية واستراتيجيات التدريس.' },
+            { id: 14, text: 'التعلم الفعال حسب ميريل يحدث عند:', options: [{ letter: 'أ', text: 'الحفظ فقط' }, { letter: 'ب', text: 'حل مشكلات حقيقية' }, { letter: 'ج', text: 'القراءة فقط' }, { letter: 'د', text: 'الاستماع فقط' }], correct: 'ب', explanation: 'المبدأ المركزي هو أن التعلم الفعال يحدث عند حل مشكلات حقيقية.' },
+            { id: 15, text: 'التقييم التكويني يتم:', options: [{ letter: 'أ', text: 'قبل البدء' }, { letter: 'ب', text: 'أثناء العملية' }, { letter: 'ج', text: 'بعد الانتهاء' }, { letter: 'د', text: 'مرة واحدة فقط' }], correct: 'ب', explanation: 'التقييم التكويني يتم أثناء العملية التعليمية للتحسين المستمر.' },
+            { id: 16, text: 'خطوة "تحفيز تذكر المعلومات السابقة" في Gagné تهدف إلى:', options: [{ letter: 'أ', text: 'جذب الانتباه' }, { letter: 'ب', text: 'ربط المعرفة الجديدة بالسابقة' }, { letter: 'ج', text: 'تقديم التغذية الراجعة' }, { letter: 'د', text: 'تقييم الأداء' }], correct: 'ب', explanation: 'هذه الخطوة تربط المعرفة السابقة بالمحتوى الجديد.' },
+            { id: 17, text: 'مستوى التحليل في بلوم يعني:', options: [{ letter: 'أ', text: 'الحفظ' }, { letter: 'ب', text: 'تفكيك المعلومات وفهم العلاقات' }, { letter: 'ج', text: 'التطبيق المباشر' }, { letter: 'د', text: 'التذكر' }], correct: 'ب', explanation: 'التحليل يتضمن تفكيك المعلومات إلى أجزائها وفهم العلاقات.' },
+            { id: 18, text: 'مرحلة التنفيذ في ADDIE تشمل:', options: [{ letter: 'أ', text: 'تحليل الاحتياجات' }, { letter: 'ب', text: 'تطبيق البرنامج التعليمي' }, { letter: 'ج', text: 'كتابة الأهداف' }, { letter: 'د', text: 'إنتاج المحتوى' }], correct: 'ب', explanation: 'مرحلة التنفيذ هي تطبيق البرنامج التعليمي فعلياً مع المتعلمين.' },
+            { id: 19, text: 'مبادئ ميريل الخمسة تبدأ بـ:', options: [{ letter: 'أ', text: 'التطبيق' }, { letter: 'ب', text: 'المشكلة' }, { letter: 'ج', text: 'الدمج' }, { letter: 'د', text: 'العرض' }], correct: 'ب', explanation: 'مبادئ ميريل تبدأ بالمشكلة: Problem, Activation, Demonstration, Application, Integration.' },
+            { id: 20, text: 'ما يميز نموذج ديك وكاري:', options: [{ letter: 'أ', text: 'البساطة' }, { letter: 'ب', text: 'الترابط بين المكونات' }, { letter: 'ج', text: 'السرعة' }, { letter: 'د', text: 'عدم التقييم' }], correct: 'ب', explanation: 'يتميز ديك وكاري بالترابط والتكامل بين جميع مكونات التصميم.' }
+        ];
+
+        const defaultEnglishQuestions = [
+            { id: 1, text: 'In ADDIE, the Analysis phase aims to:', options: [{ letter: 'A', text: 'Create activities' }, { letter: 'B', text: 'Understand learner needs' }, { letter: 'C', text: 'Develop materials' }, { letter: 'D', text: 'Implement training' }], correct: 'B', explanation: 'Analysis is the first phase focusing on understanding learner needs and objectives.' },
+            { id: 2, text: 'Which ADDIE phase produces content?', options: [{ letter: 'A', text: 'Analysis' }, { letter: 'B', text: 'Design' }, { letter: 'C', text: 'Development' }, { letter: 'D', text: 'Evaluation' }], correct: 'C', explanation: 'Development is where actual content is created.' },
+            { id: 3, text: 'Which is a Merrill principle?', options: [{ letter: 'A', text: 'Negotiation' }, { letter: 'B', text: 'Activation' }, { letter: 'C', text: 'Persuasion' }, { letter: 'D', text: 'Generalization' }], correct: 'B', explanation: 'Activation is one of Merrills five principles of instruction.' },
+            { id: 4, text: 'First step in Gagnes Events:', options: [{ letter: 'A', text: 'Present content' }, { letter: 'B', text: 'Gain attention' }, { letter: 'C', text: 'State objectives' }, { letter: 'D', text: 'Give feedback' }], correct: 'B', explanation: 'Gaining attention is the first of Gagnes Nine Events.' },
+            { id: 5, text: 'In Blooms Taxonomy, after Comprehension:', options: [{ letter: 'A', text: 'Evaluation' }, { letter: 'B', text: 'Application' }, { letter: 'C', text: 'Analysis' }, { letter: 'D', text: 'Knowledge' }], correct: 'B', explanation: 'Order: Knowledge, Comprehension, Application, Analysis, Synthesis, Evaluation.' },
+            { id: 6, text: 'Dick and Carey is known as:', options: [{ letter: 'A', text: 'Linear Model' }, { letter: 'B', text: 'Systems Approach' }, { letter: 'C', text: 'Circular Model' }, { letter: 'D', text: 'Simple Model' }], correct: 'B', explanation: 'Dick and Carey is known as the Systems Approach to instructional design.' },
+            { id: 7, text: 'ADDIE evaluation divides into:', options: [{ letter: 'A', text: 'Formative and Summative' }, { letter: 'B', text: 'Descriptive only' }, { letter: 'C', text: 'Final only' }, { letter: 'D', text: 'Self only' }], correct: 'A', explanation: 'Evaluation is formative (during) and summative (after completion).' },
+            { id: 8, text: 'Merrills Integration principle means:', options: [{ letter: 'A', text: 'Memorizing info' }, { letter: 'B', text: 'Transfer to real life' }, { letter: 'C', text: 'Repeating content' }, { letter: 'D', text: 'Final test' }], correct: 'B', explanation: 'Integration focuses on transferring knowledge to real-world contexts.' },
+            { id: 9, text: 'Highest level in Blooms Taxonomy:', options: [{ letter: 'A', text: 'Analysis' }, { letter: 'B', text: 'Synthesis' }, { letter: 'C', text: 'Evaluation' }, { letter: 'D', text: 'Application' }], correct: 'C', explanation: 'Evaluation is the highest level in original Blooms Taxonomy.' },
+            { id: 10, text: 'Correct ADDIE order:', options: [{ letter: 'A', text: 'Design, Analysis, Development, Implementation, Evaluation' }, { letter: 'B', text: 'Analysis, Design, Development, Implementation, Evaluation' }, { letter: 'C', text: 'Analysis, Development, Design, Evaluation, Implementation' }, { letter: 'D', text: 'Evaluation, Analysis, Design, Development, Implementation' }], correct: 'B', explanation: 'ADDIE: Analysis, Design, Development, Implementation, Evaluation.' },
+            { id: 11, text: 'Gagnes Events number:', options: [{ letter: 'A', text: 'Five' }, { letter: 'B', text: 'Seven' }, { letter: 'C', text: 'Nine' }, { letter: 'D', text: 'Ten' }], correct: 'C', explanation: 'Gagnes Nine Events of Instruction.' },
+            { id: 12, text: 'Knowledge level in Bloom requires:', options: [{ letter: 'A', text: 'Deep analysis' }, { letter: 'B', text: 'Recall and retrieval' }, { letter: 'C', text: 'Critical evaluation' }, { letter: 'D', text: 'Creation' }], correct: 'B', explanation: 'Knowledge level requires recall and retrieval of information.' },
+            { id: 13, text: 'Design phase outputs in ADDIE:', options: [{ letter: 'A', text: 'Final materials' }, { letter: 'B', text: 'Objectives and strategies' }, { letter: 'C', text: 'Evaluation reports' }, { letter: 'D', text: 'Teacher training' }], correct: 'B', explanation: 'Design phase produces learning objectives and teaching strategies.' },
+            { id: 14, text: 'Effective learning per Merrill occurs when:', options: [{ letter: 'A', text: 'Memorizing only' }, { letter: 'B', text: 'Solving real problems' }, { letter: 'C', text: 'Reading only' }, { letter: 'D', text: 'Listening only' }], correct: 'B', explanation: 'Central principle: effective learning occurs when solving real problems.' },
+            { id: 15, text: 'Formative evaluation happens:', options: [{ letter: 'A', text: 'Before starting' }, { letter: 'B', text: 'During the process' }, { letter: 'C', text: 'After completion' }, { letter: 'D', text: 'Once only' }], correct: 'B', explanation: 'Formative evaluation happens during the learning process for improvement.' },
+            { id: 16, text: 'Stimulating recall in Gagne aims to:', options: [{ letter: 'A', text: 'Gain attention' }, { letter: 'B', text: 'Connect new with prior knowledge' }, { letter: 'C', text: 'Provide feedback' }, { letter: 'D', text: 'Assess performance' }], correct: 'B', explanation: 'This step connects prior knowledge with new content.' },
+            { id: 17, text: 'Analysis level in Bloom means:', options: [{ letter: 'A', text: 'Memorizing' }, { letter: 'B', text: 'Breaking down and understanding relationships' }, { letter: 'C', text: 'Direct application' }, { letter: 'D', text: 'Recall' }], correct: 'B', explanation: 'Analysis involves breaking down information and understanding relationships.' },
+            { id: 18, text: 'Implementation phase in ADDIE includes:', options: [{ letter: 'A', text: 'Needs analysis' }, { letter: 'B', text: 'Applying the program' }, { letter: 'C', text: 'Writing objectives' }, { letter: 'D', text: 'Producing content' }], correct: 'B', explanation: 'Implementation is applying the instructional program with learners.' },
+            { id: 19, text: 'Merrills five principles start with:', options: [{ letter: 'A', text: 'Application' }, { letter: 'B', text: 'Problem' }, { letter: 'C', text: 'Integration' }, { letter: 'D', text: 'Demonstration' }], correct: 'B', explanation: 'Merrills principles: Problem, Activation, Demonstration, Application, Integration.' },
+            { id: 20, text: 'What distinguishes Dick and Carey:', options: [{ letter: 'A', text: 'Simplicity' }, { letter: 'B', text: 'Component interconnection' }, { letter: 'C', text: 'Speed' }, { letter: 'D', text: 'No evaluation' }], correct: 'B', explanation: 'Dick and Carey is distinguished by interconnection of all design components.' }
+        ];
+
+        // ==================== QUIZ FUNCTIONS ====================
+
+        startBtn.addEventListener('click', startQuiz);
+
+        function startQuiz() {
+            state.studentName = studentNameInput.value.trim();
+            state.questions = state.detectedLanguage === 'ar' ? defaultArabicQuestions : defaultEnglishQuestions;
+            
+            document.getElementById('total-questions').textContent = state.questions.length;
+            showSection('quiz');
+            renderQuestion();
+            showToast('success', 'بدأ الاختبار! حظاً موفقاً 🎯');
+        }
+
+        function updateLiveLevel() {
+            const answered = state.liveCorrect + state.liveWrong;
+            const liveLevelBadge = document.getElementById('live-level-badge');
+            const liveLevelIcon = document.getElementById('live-level-icon');
+            const livePercent = document.getElementById('live-percent');
+            
+            if (answered === 0) {
+                liveLevelBadge.textContent = 'لم يُحدد بعد';
+                liveLevelBadge.className = 'live-level-badge level-intermediate';
+                liveLevelIcon.textContent = '📊';
+                livePercent.textContent = '0%';
+            } else {
+                const percentage = Math.round((state.liveCorrect / answered) * 100);
+                livePercent.textContent = percentage + '%';
+                
+                if (percentage < 50) {
+                    liveLevelBadge.textContent = '🔴 مبتدئ';
+                    liveLevelBadge.className = 'live-level-badge level-beginner';
+                    liveLevelIcon.textContent = '📉';
+                } else if (percentage <= 75) {
+                    liveLevelBadge.textContent = '🟡 متوسط';
+                    liveLevelBadge.className = 'live-level-badge level-intermediate';
+                    liveLevelIcon.textContent = '📊';
+                } else {
+                    liveLevelBadge.textContent = '🟢 متقدم';
+                    liveLevelBadge.className = 'live-level-badge level-advanced';
+                    liveLevelIcon.textContent = '📈';
+                }
+            }
+            
+            document.getElementById('live-correct').textContent = state.liveCorrect;
+            document.getElementById('live-wrong').textContent = state.liveWrong;
+        }
+
+        function renderQuestion() {
+            const q = state.questions[state.currentQuestion];
+            
+            document.getElementById('question-number').textContent = q.id;
+            document.getElementById('question-text').textContent = q.text;
+            document.getElementById('current-question').textContent = state.currentQuestion + 1;
+            
+            const progress = ((state.currentQuestion + 1) / state.questions.length) * 100;
+            document.getElementById('progress-fill').style.width = progress + '%';
+
+            const optionsList = document.getElementById('options-list');
+            optionsList.innerHTML = q.options.map(opt => 
+                `<div class="option ${state.answers[q.id] === opt.letter ? 'selected' : ''}" data-letter="${opt.letter}">
+                    <span class="option-letter">${opt.letter}</span>
+                    <span class="option-text">${opt.text}</span>
+                </div>`
+            ).join('');
+
+            document.querySelectorAll('.option').forEach(opt => {
+                opt.addEventListener('click', () => selectOption(opt));
+            });
+
+            document.getElementById('prev-btn').disabled = state.currentQuestion === 0;
+            updateNextButton();
+            updateLiveLevel();
+        }
+
+        function selectOption(optEl) {
+            const letter = optEl.dataset.letter;
+            const q = state.questions[state.currentQuestion];
+            const qId = q.id;
+            
+            const wasAnswered = state.answers[qId] !== undefined;
+            state.answers[qId] = letter;
+            
+            if (!wasAnswered) {
+                if (letter === q.correct) {
+                    state.liveCorrect++;
+                    state.answeredCorrectly[qId] = true;
+                } else {
+                    state.liveWrong++;
+                    state.answeredCorrectly[qId] = false;
+                }
+            } else if (state.answeredCorrectly[qId] !== (letter === q.correct)) {
+                if (letter === q.correct) {
+                    state.liveCorrect++;
+                    state.liveWrong--;
+                    state.answeredCorrectly[qId] = true;
+                } else {
+                    state.liveCorrect--;
+                    state.liveWrong++;
+                    state.answeredCorrectly[qId] = false;
+                }
+            }
+            
+            document.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+            optEl.classList.add('selected');
+            
+            updateNextButton();
+            updateLiveLevel();
+        }
+
+        function updateNextButton() {
+            const qId = state.questions[state.currentQuestion].id;
+            const nextBtn = document.getElementById('next-btn');
+            nextBtn.disabled = !state.answers[qId];
+            
+            nextBtn.innerHTML = state.currentQuestion === state.questions.length - 1 
+                ? '<span>إنهاء الاختبار</span><span>✓</span>'
+                : '<span>التالي</span><span>←</span>';
+        }
+
+        document.getElementById('prev-btn').addEventListener('click', () => {
+            if (state.currentQuestion > 0) {
+                state.currentQuestion--;
+                renderQuestion();
+            }
+        });
+
+        document.getElementById('next-btn').addEventListener('click', () => {
+            if (state.currentQuestion < state.questions.length - 1) {
+                state.currentQuestion++;
+                renderQuestion();
+            } else {
+                finishQuiz();
+            }
+        });
+
+        async function finishQuiz() {
+            showLoading('جاري حساب النتائج...', 'يتم تحليل إجاباتك');
+            
+            let correct = 0;
+            state.wrongAnswers = [];
+            
+            state.questions.forEach(q => {
+                if (state.answers[q.id] === q.correct) {
+                    correct++;
+                } else {
+                    state.wrongAnswers.push({
+                        question: q,
+                        userAnswer: state.answers[q.id],
+                        correctAnswer: q.correct
+                    });
+                }
+            });
+
+            const percentage = Math.round((correct / state.questions.length) * 100);
+            
+            await new Promise(r => setTimeout(r, 1000));
+            
+            hideLoading();
+            showSection('results');
+            displayResults(correct, percentage);
+        }
+
+        function displayResults(correct, percentage) {
+            const wrong = state.questions.length - correct;
+            
+            document.getElementById('result-name').textContent = state.studentName;
+            
+            animateValue(document.getElementById('score-percent'), 0, percentage, 1500);
+            setTimeout(() => document.getElementById('score-circle').style.setProperty('--score', percentage), 100);
+            
+            document.getElementById('correct-count').textContent = correct;
+            document.getElementById('wrong-count').textContent = wrong;
+            document.getElementById('percentage-display').textContent = percentage + '%';
+            
+            let level, levelClass, description;
+            if (percentage < 50) {
+                level = '🔴 مبتدئ';
+                levelClass = 'level-beginner-badge';
+                description = 'تحتاج لمراجعة المفاهيم الأساسية. لا تقلق، يمكنك التحسن!';
+            } else if (percentage <= 75) {
+                level = '🟡 متوسط';
+                levelClass = 'level-intermediate-badge';
+                description = 'أداء جيد! تحتاج تعزيز بعض الجوانب للوصول للتميز.';
+            } else {
+                level = '🟢 متقدم';
+                levelClass = 'level-advanced-badge';
+                description = 'ممتاز! أنت تمتلك فهماً عميقاً للموضوع. أحسنت!';
+            }
+            
+            document.getElementById('level-badge').textContent = level;
+            document.getElementById('level-badge').className = 'level-badge ' + levelClass;
+            document.getElementById('level-description').textContent = description;
+            
+            generateFlashcards();
+        }
+
+        function animateValue(element, start, end, duration) {
+            const range = end - start;
+            const startTime = performance.now();
+            
+            function update(currentTime) {
+                const elapsed = currentTime - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                element.textContent = Math.round(start + range * (1 - Math.pow(1 - progress, 3)));
+                if (progress < 1) requestAnimationFrame(update);
+            }
+            requestAnimationFrame(update);
+        }
+
+        function generateFlashcards() {
+            const container = document.getElementById('flashcards-container');
+            
+            if (state.wrongAnswers.length === 0) {
+                container.innerHTML = `
+                    <div class="all-correct-message">
+                        <span class="emoji">🎉</span>
+                        <h4>مبروك! جميع إجاباتك صحيحة!</h4>
+                        <p>لقد أجبت على جميع الأسئلة بشكل صحيح. أحسنت!</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = state.wrongAnswers.map(item => {
+                const userOpt = item.question.options.find(o => o.letter === item.userAnswer);
+                const correctOpt = item.question.options.find(o => o.letter === item.correctAnswer);
+                
+                return `
+                    <div class="flashcard" onclick="this.classList.toggle('flipped')">
+                        <div class="flashcard-front">
+                            <span class="flashcard-number">السؤال ${item.question.id}</span>
+                            <div class="flashcard-question">${item.question.text}</div>
+                            <div class="flashcard-your-answer">
+                                <strong>❌ إجابتك:</strong> ${item.userAnswer}) ${userOpt ? userOpt.text : 'لم تُجب'}
+                            </div>
+                            <div class="flashcard-hint">🔄 انقر للكشف عن الإجابة الصحيحة</div>
+                        </div>
+                        <div class="flashcard-back">
+                            <div class="flashcard-correct-answer">
+                                <strong>✅ الإجابة الصحيحة:</strong> ${item.correctAnswer}) ${correctOpt.text}
+                            </div>
+                            <div class="flashcard-explanation">
+                                <strong>📚 التعليل:</strong><br>
+                                ${item.question.explanation}
+                            </div>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        document.getElementById('restart-btn').addEventListener('click', () => {
+            state.currentQuestion = 0;
+            state.answers = {};
+            state.answeredCorrectly = {};
+            state.liveCorrect = 0;
+            state.liveWrong = 0;
+            state.wrongAnswers = [];
+            showSection('registration');
+        });
+
+        // ==================== UTILITIES ====================
+
+        function showSection(name) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(name + '-section').classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function showLoading(text, subtext) {
+            loadingText.textContent = text;
+            loadingSubtext.textContent = subtext;
+            loadingOverlay.classList.add('show');
+        }
+
+        function hideLoading() {
+            loadingOverlay.classList.remove('show');
+        }
+
+        function showToast(type, message) {
+            toastIcon.textContent = type === 'success' ? '✅' : '❌';
+            toastMessage.textContent = message;
+            toast.className = 'toast ' + type + ' show';
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+    </script>
+</body>
+</html>
